@@ -1,0 +1,24 @@
+name: Vérifications
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check docs/app.js && node tests/ui.cjs
+      - name: PostgreSQL isolé
+        run: |
+          docker run -d --name sc-test --network none -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16
+          for i in {1..60}; do docker exec sc-test pg_isready -h 127.0.0.1 -U postgres && break; sleep 1; done
+          cat tests/database.sql supabase.sql tests/flow.sql | docker exec -i sc-test psql -U postgres -v ON_ERROR_STOP=1
+      - name: Écrans mobile et ordinateur
+        run: |
+          python -m venv /tmp/browser
+          source /tmp/browser/bin/activate
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 8000 --bind 127.0.0.1 &
+          python tests/browser.py
