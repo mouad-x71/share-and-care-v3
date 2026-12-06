@@ -63,7 +63,7 @@ begin
  elsif op='profile' then
   update sc.members set name=trim(v->>'name'),contact=v->>'contact',
   ok=case when role='p' and (name<>trim(v->>'name') or contact is distinct from (v->>'contact')) then false else ok end where id=who;
- elsif op='info' and actor.role='a' then update sc.point set info=v->>'info';
+ elsif op='info' and actor.role='a' then update sc.point set info=v->>'info' where true;
  elsif op='allow' and actor.role='a' then
   if (v->>'ok')::boolean and coalesce(trim(v->>'contact'),'')='' then raise exception 'Demandez à cet organisme de compléter son contact.'; end if;
   update sc.members set ok=(v->>'ok')::boolean where id=ref::uuid and role='p' and name=v->>'verified' and contact is not distinct from (v->>'contact');
